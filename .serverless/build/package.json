@@ -1,0 +1,12 @@
+{
+  "name": "users-svc",
+  "version": "1.0.0",
+  "description": "Serverless project for the users repository",
+  "main": "index.js",
+  "scripts": {
+    "build": "serverless package --stage local",
+    "deploy": "serverless deploy --stage local --aws-profile localstack"
+  },
+  "author": "charlie.gallegos",
+  "license": "ISC"
+}

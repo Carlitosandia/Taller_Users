@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["../../../src/handler.ts"],
+  "sourcesContent": ["import { APIGatewayProxyResult } from \"aws-lambda\";\r\n\r\nexport async function handler(): Promise<APIGatewayProxyResult> {\r\n  console.log(\"Hello from users-svc!\");\r\n  return { statusCode: 200, body: JSON.stringify({ message: \"Hello from users!\" }) };\r\n}\r\n"],
+  "mappings": ";;;;;;;;;;;;;;;;;;;;AAAA;AAAA;AAAA;AAAA;AAAA;AAEA,eAAsB,UAA0C;AAC9D,UAAQ,IAAI,uBAAuB;AACnC,SAAO,EAAE,YAAY,KAAK,MAAM,KAAK,UAAU,EAAE,SAAS,oBAAoB,CAAC,EAAE;AACnF;",
+  "names": []
+}

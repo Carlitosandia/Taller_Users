@@ -1,0 +1,36 @@
+service: taller-users
+frameworkVersion: "4"
+
+provider:
+  name: aws
+  runtime: nodejs22.x
+  stage: ${opt:stage, 'local'}
+  region: us-east-1
+  apiGateway:
+    restApiId: !ImportValue MainRestApiId
+    restApiRootResourceId: !ImportValue MainRestApiRootResourceId
+
+plugins:
+  - serverless-localstack
+  - serverless-offline
+
+custom:
+  localstack:
+    stages: [local]
+    host: http://localhost
+    edgePort: 4566
+    autostart: false
+
+build:
+  esbuild:
+    bundle: true
+    sourcemap: true
+    target: node22
+
+functions:
+  getUser:
+    handler: src/handler.handler
+    events:
+      - http:
+          method: get
+          path: /users
