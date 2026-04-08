@@ -1,5 +1,5 @@
 {
-  "name": "users-svc",
+  "name": "taller-users",
   "version": "1.0.0",
   "description": "Serverless project for the users repository",
   "main": "index.js",
