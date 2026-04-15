@@ -1,13 +1,13 @@
 {
   "service": {
-    "service": "users-svc",
+    "service": "taller-users",
     "serviceObject": {
-      "name": "users-svc"
+      "name": "taller-users"
     },
     "provider": {
       "name": "aws",
       "runtime": "nodejs22.x",
-      "stage": "local",
+      "stage": "develop",
       "region": "us-east-1",
       "apiGateway": {
         "restApiId": {
@@ -17,15 +17,86 @@
           "Fn::ImportValue": "MainRestApiRootResourceId"
         }
       },
+      "environment": {
+        "USERS_TABLE": {
+          "Ref": "UsersTable"
+        },
+        "REFRESH_TOKENS_TABLE": {
+          "Ref": "RefreshTokensTable"
+        },
+        "JWT_SECRET": "0qUuMN7Sp7091a2b1Zm8Hmr50Da4UfGvXECKHkV1zQVqtpHi7UUHrBhilz8erXHkBodITG8t373Vo/vIkyhVVQ==",
+        "JWT_REFRESH_SECRET": "R2mQShwiU2ca39zERaE92kip/IDce4y1hwRz5uFr0yvcAN9mGSQvTnABJxu5wBxYYN6u4R9Cz9I30i6qYT2gYQ==",
+        "STAGE": "develop",
+        "CORS_ORIGINS": "http://localhost:3000,http://localhost:5173"
+      },
+      "iamRoleStatements": [
+        {
+          "Effect": "Allow",
+          "Action": [
+            "dynamodb:GetItem",
+            "dynamodb:PutItem",
+            "dynamodb:UpdateItem",
+            "dynamodb:DeleteItem",
+            "dynamodb:Query"
+          ],
+          "Resource": [
+            {
+              "Fn::GetAtt": [
+                "UsersTable",
+                "Arn"
+              ]
+            },
+            {
+              "Fn::Sub": "${UsersTable.Arn}/index/*"
+            },
+            {
+              "Fn::GetAtt": [
+                "RefreshTokensTable",
+                "Arn"
+              ]
+            }
+          ]
+        }
+      ],
       "versionFunctions": true,
       "compiledCloudFormationTemplate": {
         "AWSTemplateFormatVersion": "2010-09-09",
         "Description": "The AWS CloudFormation template for this Serverless application",
         "Resources": {
+          "RegisterLogGroup": {
+            "Type": "AWS::Logs::LogGroup",
+            "Properties": {
+              "LogGroupName": "/aws/lambda/taller-users-develop-register"
+            }
+          },
+          "LoginLogGroup": {
+            "Type": "AWS::Logs::LogGroup",
+            "Properties": {
+              "LogGroupName": "/aws/lambda/taller-users-develop-login"
+            }
+          },
+          "RefreshTokenLogGroup": {
+            "Type": "AWS::Logs::LogGroup",
+            "Properties": {
+              "LogGroupName": "/aws/lambda/taller-users-develop-refreshToken"
+            }
+          },
           "GetUserLogGroup": {
             "Type": "AWS::Logs::LogGroup",
             "Properties": {
-              "LogGroupName": "/aws/lambda/users-svc-local-getUser"
+              "LogGroupName": "/aws/lambda/taller-users-develop-getUser"
+            }
+          },
+          "UpdateUserLogGroup": {
+            "Type": "AWS::Logs::LogGroup",
+            "Properties": {
+              "LogGroupName": "/aws/lambda/taller-users-develop-updateUser"
+            }
+          },
+          "DeleteUserLogGroup": {
+            "Type": "AWS::Logs::LogGroup",
+            "Properties": {
+              "LogGroupName": "/aws/lambda/taller-users-develop-deleteUser"
             }
           },
           "IamRoleLambdaExecution": {
@@ -53,8 +124,8 @@
                     "Fn::Join": [
                       "-",
                       [
-                        "users-svc",
-                        "local",
+                        "taller-users",
+                        "develop",
                         "lambda"
                       ]
                     ]
@@ -71,7 +142,7 @@
                         ],
                         "Resource": [
                           {
-                            "Fn::Sub": "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/users-svc-local*:*"
+                            "Fn::Sub": "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/taller-users-develop*:*"
                           }
                         ]
                       },
@@ -82,9 +153,12 @@
                         ],
                         "Resource": [
                           {
-                            "Fn::Sub": "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/users-svc-local*:*:*"
+                            "Fn::Sub": "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/taller-users-develop*:*:*"
                           }
                         ]
+                      },
+                      {
+                        "$ref": "$[\"service\"][\"provider\"][\"iamRoleStatements\"][0]"
                       }
                     ]
                   }
@@ -95,8 +169,8 @@
                 "Fn::Join": [
                   "-",
                   [
-                    "users-svc",
-                    "local",
+                    "taller-users",
+                    "develop",
                     {
                       "Ref": "AWS::Region"
                     },
@@ -106,20 +180,144 @@
               }
             }
           },
-          "GetUserLambdaFunction": {
+          "RegisterLambdaFunction": {
             "Type": "AWS::Lambda::Function",
             "Properties": {
               "Code": {
-                "S3Bucket": "serverless-framework-deployments-us-east-1-0a6f9c92-a584",
-                "S3Key": "serverless/users-svc/local/1759649392800-2025-10-05T07:29:52.800Z/users-svc.zip"
+                "S3Bucket": "serverless-framework-deployments-us-east-1-b9c683df-874c",
+                "S3Key": "serverless/taller-users/develop/1776098396371-2026-04-13T16:39:56.371Z/taller-users.zip"
               },
-              "Handler": "src/handler.handler",
+              "Handler": "src/handlers/register.register",
               "Runtime": "nodejs22.x",
-              "FunctionName": "users-svc-local-getUser",
+              "FunctionName": "taller-users-develop-register",
               "MemorySize": 1024,
               "Timeout": 6,
               "Environment": {
                 "Variables": {
+                  "USERS_TABLE": {
+                    "$ref": "$[\"service\"][\"provider\"][\"environment\"][\"USERS_TABLE\"]"
+                  },
+                  "REFRESH_TOKENS_TABLE": {
+                    "$ref": "$[\"service\"][\"provider\"][\"environment\"][\"REFRESH_TOKENS_TABLE\"]"
+                  },
+                  "JWT_SECRET": "0qUuMN7Sp7091a2b1Zm8Hmr50Da4UfGvXECKHkV1zQVqtpHi7UUHrBhilz8erXHkBodITG8t373Vo/vIkyhVVQ==",
+                  "JWT_REFRESH_SECRET": "R2mQShwiU2ca39zERaE92kip/IDce4y1hwRz5uFr0yvcAN9mGSQvTnABJxu5wBxYYN6u4R9Cz9I30i6qYT2gYQ==",
+                  "STAGE": "develop",
+                  "CORS_ORIGINS": "http://localhost:3000,http://localhost:5173",
+                  "NODE_OPTIONS": "--enable-source-maps"
+                }
+              },
+              "Role": {
+                "Fn::GetAtt": [
+                  "IamRoleLambdaExecution",
+                  "Arn"
+                ]
+              }
+            },
+            "DependsOn": [
+              "RegisterLogGroup"
+            ]
+          },
+          "LoginLambdaFunction": {
+            "Type": "AWS::Lambda::Function",
+            "Properties": {
+              "Code": {
+                "S3Bucket": "serverless-framework-deployments-us-east-1-b9c683df-874c",
+                "S3Key": "serverless/taller-users/develop/1776098396371-2026-04-13T16:39:56.371Z/taller-users.zip"
+              },
+              "Handler": "src/handlers/login.login",
+              "Runtime": "nodejs22.x",
+              "FunctionName": "taller-users-develop-login",
+              "MemorySize": 1024,
+              "Timeout": 6,
+              "Environment": {
+                "Variables": {
+                  "USERS_TABLE": {
+                    "$ref": "$[\"service\"][\"provider\"][\"environment\"][\"USERS_TABLE\"]"
+                  },
+                  "REFRESH_TOKENS_TABLE": {
+                    "$ref": "$[\"service\"][\"provider\"][\"environment\"][\"REFRESH_TOKENS_TABLE\"]"
+                  },
+                  "JWT_SECRET": "0qUuMN7Sp7091a2b1Zm8Hmr50Da4UfGvXECKHkV1zQVqtpHi7UUHrBhilz8erXHkBodITG8t373Vo/vIkyhVVQ==",
+                  "JWT_REFRESH_SECRET": "R2mQShwiU2ca39zERaE92kip/IDce4y1hwRz5uFr0yvcAN9mGSQvTnABJxu5wBxYYN6u4R9Cz9I30i6qYT2gYQ==",
+                  "STAGE": "develop",
+                  "CORS_ORIGINS": "http://localhost:3000,http://localhost:5173",
+                  "NODE_OPTIONS": "--enable-source-maps"
+                }
+              },
+              "Role": {
+                "Fn::GetAtt": [
+                  "IamRoleLambdaExecution",
+                  "Arn"
+                ]
+              }
+            },
+            "DependsOn": [
+              "LoginLogGroup"
+            ]
+          },
+          "RefreshTokenLambdaFunction": {
+            "Type": "AWS::Lambda::Function",
+            "Properties": {
+              "Code": {
+                "S3Bucket": "serverless-framework-deployments-us-east-1-b9c683df-874c",
+                "S3Key": "serverless/taller-users/develop/1776098396371-2026-04-13T16:39:56.371Z/taller-users.zip"
+              },
+              "Handler": "src/handlers/refreshToken.refreshToken",
+              "Runtime": "nodejs22.x",
+              "FunctionName": "taller-users-develop-refreshToken",
+              "MemorySize": 1024,
+              "Timeout": 6,
+              "Environment": {
+                "Variables": {
+                  "USERS_TABLE": {
+                    "$ref": "$[\"service\"][\"provider\"][\"environment\"][\"USERS_TABLE\"]"
+                  },
+                  "REFRESH_TOKENS_TABLE": {
+                    "$ref": "$[\"service\"][\"provider\"][\"environment\"][\"REFRESH_TOKENS_TABLE\"]"
+                  },
+                  "JWT_SECRET": "0qUuMN7Sp7091a2b1Zm8Hmr50Da4UfGvXECKHkV1zQVqtpHi7UUHrBhilz8erXHkBodITG8t373Vo/vIkyhVVQ==",
+                  "JWT_REFRESH_SECRET": "R2mQShwiU2ca39zERaE92kip/IDce4y1hwRz5uFr0yvcAN9mGSQvTnABJxu5wBxYYN6u4R9Cz9I30i6qYT2gYQ==",
+                  "STAGE": "develop",
+                  "CORS_ORIGINS": "http://localhost:3000,http://localhost:5173",
+                  "NODE_OPTIONS": "--enable-source-maps"
+                }
+              },
+              "Role": {
+                "Fn::GetAtt": [
+                  "IamRoleLambdaExecution",
+                  "Arn"
+                ]
+              }
+            },
+            "DependsOn": [
+              "RefreshTokenLogGroup"
+            ]
+          },
+          "GetUserLambdaFunction": {
+            "Type": "AWS::Lambda::Function",
+            "Properties": {
+              "Code": {
+                "S3Bucket": "serverless-framework-deployments-us-east-1-b9c683df-874c",
+                "S3Key": "serverless/taller-users/develop/1776098396371-2026-04-13T16:39:56.371Z/taller-users.zip"
+              },
+              "Handler": "src/handlers/getUser.getUser",
+              "Runtime": "nodejs22.x",
+              "FunctionName": "taller-users-develop-getUser",
+              "MemorySize": 1024,
+              "Timeout": 6,
+              "Environment": {
+                "Variables": {
+                  "USERS_TABLE": {
+                    "$ref": "$[\"service\"][\"provider\"][\"environment\"][\"USERS_TABLE\"]"
+                  },
+                  "REFRESH_TOKENS_TABLE": {
+                    "$ref": "$[\"service\"][\"provider\"][\"environment\"][\"REFRESH_TOKENS_TABLE\"]"
+                  },
+                  "JWT_SECRET": "0qUuMN7Sp7091a2b1Zm8Hmr50Da4UfGvXECKHkV1zQVqtpHi7UUHrBhilz8erXHkBodITG8t373Vo/vIkyhVVQ==",
+                  "JWT_REFRESH_SECRET": "R2mQShwiU2ca39zERaE92kip/IDce4y1hwRz5uFr0yvcAN9mGSQvTnABJxu5wBxYYN6u4R9Cz9I30i6qYT2gYQ==",
+                  "STAGE": "develop",
+                  "CORS_ORIGINS": "http://localhost:3000,http://localhost:5173",
                   "NODE_OPTIONS": "--enable-source-maps"
                 }
               },
@@ -134,14 +332,140 @@
               "GetUserLogGroup"
             ]
           },
-          "GetUserLambdaVersionWAr9ZLkBsGSTu6ObtSRR9ZXbiSbFKiPnnNKPIVM9U": {
+          "UpdateUserLambdaFunction": {
+            "Type": "AWS::Lambda::Function",
+            "Properties": {
+              "Code": {
+                "S3Bucket": "serverless-framework-deployments-us-east-1-b9c683df-874c",
+                "S3Key": "serverless/taller-users/develop/1776098396371-2026-04-13T16:39:56.371Z/taller-users.zip"
+              },
+              "Handler": "src/handlers/updateUser.updateUser",
+              "Runtime": "nodejs22.x",
+              "FunctionName": "taller-users-develop-updateUser",
+              "MemorySize": 1024,
+              "Timeout": 6,
+              "Environment": {
+                "Variables": {
+                  "USERS_TABLE": {
+                    "$ref": "$[\"service\"][\"provider\"][\"environment\"][\"USERS_TABLE\"]"
+                  },
+                  "REFRESH_TOKENS_TABLE": {
+                    "$ref": "$[\"service\"][\"provider\"][\"environment\"][\"REFRESH_TOKENS_TABLE\"]"
+                  },
+                  "JWT_SECRET": "0qUuMN7Sp7091a2b1Zm8Hmr50Da4UfGvXECKHkV1zQVqtpHi7UUHrBhilz8erXHkBodITG8t373Vo/vIkyhVVQ==",
+                  "JWT_REFRESH_SECRET": "R2mQShwiU2ca39zERaE92kip/IDce4y1hwRz5uFr0yvcAN9mGSQvTnABJxu5wBxYYN6u4R9Cz9I30i6qYT2gYQ==",
+                  "STAGE": "develop",
+                  "CORS_ORIGINS": "http://localhost:3000,http://localhost:5173",
+                  "NODE_OPTIONS": "--enable-source-maps"
+                }
+              },
+              "Role": {
+                "Fn::GetAtt": [
+                  "IamRoleLambdaExecution",
+                  "Arn"
+                ]
+              }
+            },
+            "DependsOn": [
+              "UpdateUserLogGroup"
+            ]
+          },
+          "DeleteUserLambdaFunction": {
+            "Type": "AWS::Lambda::Function",
+            "Properties": {
+              "Code": {
+                "S3Bucket": "serverless-framework-deployments-us-east-1-b9c683df-874c",
+                "S3Key": "serverless/taller-users/develop/1776098396371-2026-04-13T16:39:56.371Z/taller-users.zip"
+              },
+              "Handler": "src/handlers/deleteUser.deleteUser",
+              "Runtime": "nodejs22.x",
+              "FunctionName": "taller-users-develop-deleteUser",
+              "MemorySize": 1024,
+              "Timeout": 6,
+              "Environment": {
+                "Variables": {
+                  "USERS_TABLE": {
+                    "$ref": "$[\"service\"][\"provider\"][\"environment\"][\"USERS_TABLE\"]"
+                  },
+                  "REFRESH_TOKENS_TABLE": {
+                    "$ref": "$[\"service\"][\"provider\"][\"environment\"][\"REFRESH_TOKENS_TABLE\"]"
+                  },
+                  "JWT_SECRET": "0qUuMN7Sp7091a2b1Zm8Hmr50Da4UfGvXECKHkV1zQVqtpHi7UUHrBhilz8erXHkBodITG8t373Vo/vIkyhVVQ==",
+                  "JWT_REFRESH_SECRET": "R2mQShwiU2ca39zERaE92kip/IDce4y1hwRz5uFr0yvcAN9mGSQvTnABJxu5wBxYYN6u4R9Cz9I30i6qYT2gYQ==",
+                  "STAGE": "develop",
+                  "CORS_ORIGINS": "http://localhost:3000,http://localhost:5173",
+                  "NODE_OPTIONS": "--enable-source-maps"
+                }
+              },
+              "Role": {
+                "Fn::GetAtt": [
+                  "IamRoleLambdaExecution",
+                  "Arn"
+                ]
+              }
+            },
+            "DependsOn": [
+              "DeleteUserLogGroup"
+            ]
+          },
+          "RegisterLambdaVersion2mhwmThzFONDoOhP0fjSlwAxtfvdOFBizPearUefI": {
+            "Type": "AWS::Lambda::Version",
+            "DeletionPolicy": "Retain",
+            "Properties": {
+              "FunctionName": {
+                "Ref": "RegisterLambdaFunction"
+              },
+              "CodeSha256": "N22rkPNiL8IPc+YHasHcB2GKmlG8RQDasDkcHB7DEgw="
+            }
+          },
+          "LoginLambdaVersionVA9Ba57G5Fk7dDDWF2bSZVrP3GKjPt1bFpZUfRVUlc": {
+            "Type": "AWS::Lambda::Version",
+            "DeletionPolicy": "Retain",
+            "Properties": {
+              "FunctionName": {
+                "Ref": "LoginLambdaFunction"
+              },
+              "CodeSha256": "N22rkPNiL8IPc+YHasHcB2GKmlG8RQDasDkcHB7DEgw="
+            }
+          },
+          "RefreshTokenLambdaVersionsNAXIZfxPg9bkaZNHCH6pcwtu1SLhByBXDHV6zW7s": {
+            "Type": "AWS::Lambda::Version",
+            "DeletionPolicy": "Retain",
+            "Properties": {
+              "FunctionName": {
+                "Ref": "RefreshTokenLambdaFunction"
+              },
+              "CodeSha256": "N22rkPNiL8IPc+YHasHcB2GKmlG8RQDasDkcHB7DEgw="
+            }
+          },
+          "GetUserLambdaVersionbvyDDrygyaxEOALqLSM0Ojxg0AEpO2oVFFFZoi6AM": {
             "Type": "AWS::Lambda::Version",
             "DeletionPolicy": "Retain",
             "Properties": {
               "FunctionName": {
                 "Ref": "GetUserLambdaFunction"
               },
-              "CodeSha256": "iYGt7YMvrM8Ffdzahou1YVCDh67Dku9q6of3dLj8n1E="
+              "CodeSha256": "N22rkPNiL8IPc+YHasHcB2GKmlG8RQDasDkcHB7DEgw="
+            }
+          },
+          "UpdateUserLambdaVersionsw6R8givy29fnjtuczKtV7kjEKxp4gbJ9TfRISoc": {
+            "Type": "AWS::Lambda::Version",
+            "DeletionPolicy": "Retain",
+            "Properties": {
+              "FunctionName": {
+                "Ref": "UpdateUserLambdaFunction"
+              },
+              "CodeSha256": "N22rkPNiL8IPc+YHasHcB2GKmlG8RQDasDkcHB7DEgw="
+            }
+          },
+          "DeleteUserLambdaVersionKNMw7WGP3s6dItIAWTUsXq2dfPavlOZoHuCPieto0": {
+            "Type": "AWS::Lambda::Version",
+            "DeletionPolicy": "Retain",
+            "Properties": {
+              "FunctionName": {
+                "Ref": "DeleteUserLambdaFunction"
+              },
+              "CodeSha256": "N22rkPNiL8IPc+YHasHcB2GKmlG8RQDasDkcHB7DEgw="
             }
           },
           "ApiGatewayResourceUsers": {
@@ -156,19 +480,388 @@
               }
             }
           },
-          "ApiGatewayMethodUsersGet": {
+          "ApiGatewayResourceUsersRegister": {
+            "Type": "AWS::ApiGateway::Resource",
+            "Properties": {
+              "ParentId": {
+                "Ref": "ApiGatewayResourceUsers"
+              },
+              "PathPart": "register",
+              "RestApiId": {
+                "Fn::ImportValue": "MainRestApiId"
+              }
+            }
+          },
+          "ApiGatewayResourceUsersLogin": {
+            "Type": "AWS::ApiGateway::Resource",
+            "Properties": {
+              "ParentId": {
+                "Ref": "ApiGatewayResourceUsers"
+              },
+              "PathPart": "login",
+              "RestApiId": {
+                "Fn::ImportValue": "MainRestApiId"
+              }
+            }
+          },
+          "ApiGatewayResourceUsersRefresh": {
+            "Type": "AWS::ApiGateway::Resource",
+            "Properties": {
+              "ParentId": {
+                "Ref": "ApiGatewayResourceUsers"
+              },
+              "PathPart": "refresh",
+              "RestApiId": {
+                "Fn::ImportValue": "MainRestApiId"
+              }
+            }
+          },
+          "ApiGatewayResourceUsersIdVar": {
+            "Type": "AWS::ApiGateway::Resource",
+            "Properties": {
+              "ParentId": {
+                "Ref": "ApiGatewayResourceUsers"
+              },
+              "PathPart": "{id}",
+              "RestApiId": {
+                "Fn::ImportValue": "MainRestApiId"
+              }
+            }
+          },
+          "ApiGatewayMethodUsersRegisterOptions": {
             "Type": "AWS::ApiGateway::Method",
             "Properties": {
-              "HttpMethod": "GET",
+              "AuthorizationType": "NONE",
+              "HttpMethod": "OPTIONS",
+              "MethodResponses": [
+                {
+                  "StatusCode": "200",
+                  "ResponseParameters": {
+                    "method.response.header.Access-Control-Allow-Origin": true,
+                    "method.response.header.Access-Control-Allow-Headers": true,
+                    "method.response.header.Access-Control-Allow-Methods": true
+                  },
+                  "ResponseModels": {}
+                }
+              ],
+              "RequestParameters": {},
+              "Integration": {
+                "Type": "MOCK",
+                "RequestTemplates": {
+                  "application/json": "{statusCode:200}"
+                },
+                "ContentHandling": "CONVERT_TO_TEXT",
+                "IntegrationResponses": [
+                  {
+                    "StatusCode": "200",
+                    "ResponseParameters": {
+                      "method.response.header.Access-Control-Allow-Origin": "'*'",
+                      "method.response.header.Access-Control-Allow-Headers": "'Content-Type,Authorization,X-Api-Key,X-Amz-Date,X-Amz-Security-Token'",
+                      "method.response.header.Access-Control-Allow-Methods": "'OPTIONS,POST'"
+                    },
+                    "ResponseTemplates": {
+                      "application/json": ""
+                    }
+                  }
+                ]
+              },
+              "ResourceId": {
+                "Ref": "ApiGatewayResourceUsersRegister"
+              },
+              "RestApiId": {
+                "Fn::ImportValue": "MainRestApiId"
+              }
+            }
+          },
+          "ApiGatewayMethodUsersLoginOptions": {
+            "Type": "AWS::ApiGateway::Method",
+            "Properties": {
+              "AuthorizationType": "NONE",
+              "HttpMethod": "OPTIONS",
+              "MethodResponses": [
+                {
+                  "StatusCode": "200",
+                  "ResponseParameters": {
+                    "method.response.header.Access-Control-Allow-Origin": true,
+                    "method.response.header.Access-Control-Allow-Headers": true,
+                    "method.response.header.Access-Control-Allow-Methods": true
+                  },
+                  "ResponseModels": {}
+                }
+              ],
+              "RequestParameters": {},
+              "Integration": {
+                "Type": "MOCK",
+                "RequestTemplates": {
+                  "application/json": "{statusCode:200}"
+                },
+                "ContentHandling": "CONVERT_TO_TEXT",
+                "IntegrationResponses": [
+                  {
+                    "StatusCode": "200",
+                    "ResponseParameters": {
+                      "method.response.header.Access-Control-Allow-Origin": "'*'",
+                      "method.response.header.Access-Control-Allow-Headers": "'Content-Type,Authorization,X-Api-Key,X-Amz-Date,X-Amz-Security-Token'",
+                      "method.response.header.Access-Control-Allow-Methods": "'OPTIONS,POST'"
+                    },
+                    "ResponseTemplates": {
+                      "application/json": ""
+                    }
+                  }
+                ]
+              },
+              "ResourceId": {
+                "Ref": "ApiGatewayResourceUsersLogin"
+              },
+              "RestApiId": {
+                "Fn::ImportValue": "MainRestApiId"
+              }
+            }
+          },
+          "ApiGatewayMethodUsersRefreshOptions": {
+            "Type": "AWS::ApiGateway::Method",
+            "Properties": {
+              "AuthorizationType": "NONE",
+              "HttpMethod": "OPTIONS",
+              "MethodResponses": [
+                {
+                  "StatusCode": "200",
+                  "ResponseParameters": {
+                    "method.response.header.Access-Control-Allow-Origin": true,
+                    "method.response.header.Access-Control-Allow-Headers": true,
+                    "method.response.header.Access-Control-Allow-Methods": true
+                  },
+                  "ResponseModels": {}
+                }
+              ],
+              "RequestParameters": {},
+              "Integration": {
+                "Type": "MOCK",
+                "RequestTemplates": {
+                  "application/json": "{statusCode:200}"
+                },
+                "ContentHandling": "CONVERT_TO_TEXT",
+                "IntegrationResponses": [
+                  {
+                    "StatusCode": "200",
+                    "ResponseParameters": {
+                      "method.response.header.Access-Control-Allow-Origin": "'*'",
+                      "method.response.header.Access-Control-Allow-Headers": "'Content-Type,Authorization,X-Api-Key,X-Amz-Date,X-Amz-Security-Token'",
+                      "method.response.header.Access-Control-Allow-Methods": "'OPTIONS,POST'"
+                    },
+                    "ResponseTemplates": {
+                      "application/json": ""
+                    }
+                  }
+                ]
+              },
+              "ResourceId": {
+                "Ref": "ApiGatewayResourceUsersRefresh"
+              },
+              "RestApiId": {
+                "Fn::ImportValue": "MainRestApiId"
+              }
+            }
+          },
+          "ApiGatewayMethodUsersIdVarOptions": {
+            "Type": "AWS::ApiGateway::Method",
+            "Properties": {
+              "AuthorizationType": "NONE",
+              "HttpMethod": "OPTIONS",
+              "MethodResponses": [
+                {
+                  "StatusCode": "200",
+                  "ResponseParameters": {
+                    "method.response.header.Access-Control-Allow-Origin": true,
+                    "method.response.header.Access-Control-Allow-Headers": true,
+                    "method.response.header.Access-Control-Allow-Methods": true
+                  },
+                  "ResponseModels": {}
+                }
+              ],
+              "RequestParameters": {},
+              "Integration": {
+                "Type": "MOCK",
+                "RequestTemplates": {
+                  "application/json": "{statusCode:200}"
+                },
+                "ContentHandling": "CONVERT_TO_TEXT",
+                "IntegrationResponses": [
+                  {
+                    "StatusCode": "200",
+                    "ResponseParameters": {
+                      "method.response.header.Access-Control-Allow-Origin": "'*'",
+                      "method.response.header.Access-Control-Allow-Headers": "'Content-Type,Authorization,X-Api-Key,X-Amz-Date,X-Amz-Security-Token'",
+                      "method.response.header.Access-Control-Allow-Methods": "'OPTIONS,DELETE,PUT,GET'"
+                    },
+                    "ResponseTemplates": {
+                      "application/json": ""
+                    }
+                  }
+                ]
+              },
+              "ResourceId": {
+                "Ref": "ApiGatewayResourceUsersIdVar"
+              },
+              "RestApiId": {
+                "Fn::ImportValue": "MainRestApiId"
+              }
+            }
+          },
+          "ApiGatewayMethodUsersRegisterPost": {
+            "Type": "AWS::ApiGateway::Method",
+            "Properties": {
+              "HttpMethod": "POST",
               "RequestParameters": {},
               "ResourceId": {
-                "Ref": "ApiGatewayResourceUsers"
+                "Ref": "ApiGatewayResourceUsersRegister"
               },
               "RestApiId": {
                 "Fn::ImportValue": "MainRestApiId"
               },
               "ApiKeyRequired": false,
               "AuthorizationType": "NONE",
+              "Integration": {
+                "IntegrationHttpMethod": "POST",
+                "Type": "AWS_PROXY",
+                "Uri": {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition"
+                      },
+                      ":apigateway:",
+                      {
+                        "Ref": "AWS::Region"
+                      },
+                      ":lambda:path/2015-03-31/functions/",
+                      {
+                        "Fn::GetAtt": [
+                          "RegisterLambdaFunction",
+                          "Arn"
+                        ]
+                      },
+                      "/invocations"
+                    ]
+                  ]
+                }
+              },
+              "MethodResponses": []
+            },
+            "DependsOn": [
+              "RegisterLambdaPermissionApiGateway"
+            ]
+          },
+          "ApiGatewayMethodUsersLoginPost": {
+            "Type": "AWS::ApiGateway::Method",
+            "Properties": {
+              "HttpMethod": "POST",
+              "RequestParameters": {},
+              "ResourceId": {
+                "Ref": "ApiGatewayResourceUsersLogin"
+              },
+              "RestApiId": {
+                "Fn::ImportValue": "MainRestApiId"
+              },
+              "ApiKeyRequired": false,
+              "AuthorizationType": "NONE",
+              "Integration": {
+                "IntegrationHttpMethod": "POST",
+                "Type": "AWS_PROXY",
+                "Uri": {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition"
+                      },
+                      ":apigateway:",
+                      {
+                        "Ref": "AWS::Region"
+                      },
+                      ":lambda:path/2015-03-31/functions/",
+                      {
+                        "Fn::GetAtt": [
+                          "LoginLambdaFunction",
+                          "Arn"
+                        ]
+                      },
+                      "/invocations"
+                    ]
+                  ]
+                }
+              },
+              "MethodResponses": []
+            },
+            "DependsOn": [
+              "LoginLambdaPermissionApiGateway"
+            ]
+          },
+          "ApiGatewayMethodUsersRefreshPost": {
+            "Type": "AWS::ApiGateway::Method",
+            "Properties": {
+              "HttpMethod": "POST",
+              "RequestParameters": {},
+              "ResourceId": {
+                "Ref": "ApiGatewayResourceUsersRefresh"
+              },
+              "RestApiId": {
+                "Fn::ImportValue": "MainRestApiId"
+              },
+              "ApiKeyRequired": false,
+              "AuthorizationType": "NONE",
+              "Integration": {
+                "IntegrationHttpMethod": "POST",
+                "Type": "AWS_PROXY",
+                "Uri": {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition"
+                      },
+                      ":apigateway:",
+                      {
+                        "Ref": "AWS::Region"
+                      },
+                      ":lambda:path/2015-03-31/functions/",
+                      {
+                        "Fn::GetAtt": [
+                          "RefreshTokenLambdaFunction",
+                          "Arn"
+                        ]
+                      },
+                      "/invocations"
+                    ]
+                  ]
+                }
+              },
+              "MethodResponses": []
+            },
+            "DependsOn": [
+              "RefreshTokenLambdaPermissionApiGateway"
+            ]
+          },
+          "ApiGatewayMethodUsersIdVarGet": {
+            "Type": "AWS::ApiGateway::Method",
+            "Properties": {
+              "HttpMethod": "GET",
+              "RequestParameters": {},
+              "ResourceId": {
+                "Ref": "ApiGatewayResourceUsersIdVar"
+              },
+              "RestApiId": {
+                "Fn::ImportValue": "MainRestApiId"
+              },
+              "ApiKeyRequired": false,
+              "AuthorizationType": "CUSTOM",
+              "AuthorizerId": {
+                "Fn::ImportValue": "MainAuthorizerId"
+              },
               "Integration": {
                 "IntegrationHttpMethod": "POST",
                 "Type": "AWS_PROXY",
@@ -202,17 +895,235 @@
               "GetUserLambdaPermissionApiGateway"
             ]
           },
-          "ApiGatewayDeployment1759649386251": {
+          "ApiGatewayMethodUsersIdVarPut": {
+            "Type": "AWS::ApiGateway::Method",
+            "Properties": {
+              "HttpMethod": "PUT",
+              "RequestParameters": {},
+              "ResourceId": {
+                "Ref": "ApiGatewayResourceUsersIdVar"
+              },
+              "RestApiId": {
+                "Fn::ImportValue": "MainRestApiId"
+              },
+              "ApiKeyRequired": false,
+              "AuthorizationType": "CUSTOM",
+              "AuthorizerId": {
+                "Fn::ImportValue": "MainAuthorizerId"
+              },
+              "Integration": {
+                "IntegrationHttpMethod": "POST",
+                "Type": "AWS_PROXY",
+                "Uri": {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition"
+                      },
+                      ":apigateway:",
+                      {
+                        "Ref": "AWS::Region"
+                      },
+                      ":lambda:path/2015-03-31/functions/",
+                      {
+                        "Fn::GetAtt": [
+                          "UpdateUserLambdaFunction",
+                          "Arn"
+                        ]
+                      },
+                      "/invocations"
+                    ]
+                  ]
+                }
+              },
+              "MethodResponses": []
+            },
+            "DependsOn": [
+              "UpdateUserLambdaPermissionApiGateway"
+            ]
+          },
+          "ApiGatewayMethodUsersIdVarDelete": {
+            "Type": "AWS::ApiGateway::Method",
+            "Properties": {
+              "HttpMethod": "DELETE",
+              "RequestParameters": {},
+              "ResourceId": {
+                "Ref": "ApiGatewayResourceUsersIdVar"
+              },
+              "RestApiId": {
+                "Fn::ImportValue": "MainRestApiId"
+              },
+              "ApiKeyRequired": false,
+              "AuthorizationType": "CUSTOM",
+              "AuthorizerId": {
+                "Fn::ImportValue": "MainAuthorizerId"
+              },
+              "Integration": {
+                "IntegrationHttpMethod": "POST",
+                "Type": "AWS_PROXY",
+                "Uri": {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition"
+                      },
+                      ":apigateway:",
+                      {
+                        "Ref": "AWS::Region"
+                      },
+                      ":lambda:path/2015-03-31/functions/",
+                      {
+                        "Fn::GetAtt": [
+                          "DeleteUserLambdaFunction",
+                          "Arn"
+                        ]
+                      },
+                      "/invocations"
+                    ]
+                  ]
+                }
+              },
+              "MethodResponses": []
+            },
+            "DependsOn": [
+              "DeleteUserLambdaPermissionApiGateway"
+            ]
+          },
+          "ApiGatewayDeployment1776098392747": {
             "Type": "AWS::ApiGateway::Deployment",
             "Properties": {
               "RestApiId": {
                 "Fn::ImportValue": "MainRestApiId"
               },
-              "StageName": "local"
+              "StageName": "develop"
             },
             "DependsOn": [
-              "ApiGatewayMethodUsersGet"
+              "ApiGatewayMethodUsersRegisterOptions",
+              "ApiGatewayMethodUsersLoginOptions",
+              "ApiGatewayMethodUsersRefreshOptions",
+              "ApiGatewayMethodUsersIdVarOptions",
+              "ApiGatewayMethodUsersRegisterPost",
+              "ApiGatewayMethodUsersLoginPost",
+              "ApiGatewayMethodUsersRefreshPost",
+              "ApiGatewayMethodUsersIdVarGet",
+              "ApiGatewayMethodUsersIdVarPut",
+              "ApiGatewayMethodUsersIdVarDelete"
             ]
+          },
+          "RegisterLambdaPermissionApiGateway": {
+            "Type": "AWS::Lambda::Permission",
+            "Properties": {
+              "FunctionName": {
+                "Fn::GetAtt": [
+                  "RegisterLambdaFunction",
+                  "Arn"
+                ]
+              },
+              "Action": "lambda:InvokeFunction",
+              "Principal": "apigateway.amazonaws.com",
+              "SourceArn": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:",
+                    {
+                      "Ref": "AWS::Partition"
+                    },
+                    ":execute-api:",
+                    {
+                      "Ref": "AWS::Region"
+                    },
+                    ":",
+                    {
+                      "Ref": "AWS::AccountId"
+                    },
+                    ":",
+                    {
+                      "$ref": "$[\"service\"][\"provider\"][\"apiGateway\"][\"restApiId\"]"
+                    },
+                    "/*/*"
+                  ]
+                ]
+              }
+            }
+          },
+          "LoginLambdaPermissionApiGateway": {
+            "Type": "AWS::Lambda::Permission",
+            "Properties": {
+              "FunctionName": {
+                "Fn::GetAtt": [
+                  "LoginLambdaFunction",
+                  "Arn"
+                ]
+              },
+              "Action": "lambda:InvokeFunction",
+              "Principal": "apigateway.amazonaws.com",
+              "SourceArn": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:",
+                    {
+                      "Ref": "AWS::Partition"
+                    },
+                    ":execute-api:",
+                    {
+                      "Ref": "AWS::Region"
+                    },
+                    ":",
+                    {
+                      "Ref": "AWS::AccountId"
+                    },
+                    ":",
+                    {
+                      "$ref": "$[\"service\"][\"provider\"][\"apiGateway\"][\"restApiId\"]"
+                    },
+                    "/*/*"
+                  ]
+                ]
+              }
+            }
+          },
+          "RefreshTokenLambdaPermissionApiGateway": {
+            "Type": "AWS::Lambda::Permission",
+            "Properties": {
+              "FunctionName": {
+                "Fn::GetAtt": [
+                  "RefreshTokenLambdaFunction",
+                  "Arn"
+                ]
+              },
+              "Action": "lambda:InvokeFunction",
+              "Principal": "apigateway.amazonaws.com",
+              "SourceArn": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:",
+                    {
+                      "Ref": "AWS::Partition"
+                    },
+                    ":execute-api:",
+                    {
+                      "Ref": "AWS::Region"
+                    },
+                    ":",
+                    {
+                      "Ref": "AWS::AccountId"
+                    },
+                    ":",
+                    {
+                      "$ref": "$[\"service\"][\"provider\"][\"apiGateway\"][\"restApiId\"]"
+                    },
+                    "/*/*"
+                  ]
+                ]
+              }
+            }
           },
           "GetUserLambdaPermissionApiGateway": {
             "Type": "AWS::Lambda::Permission",
@@ -250,22 +1161,201 @@
                 ]
               }
             }
+          },
+          "UpdateUserLambdaPermissionApiGateway": {
+            "Type": "AWS::Lambda::Permission",
+            "Properties": {
+              "FunctionName": {
+                "Fn::GetAtt": [
+                  "UpdateUserLambdaFunction",
+                  "Arn"
+                ]
+              },
+              "Action": "lambda:InvokeFunction",
+              "Principal": "apigateway.amazonaws.com",
+              "SourceArn": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:",
+                    {
+                      "Ref": "AWS::Partition"
+                    },
+                    ":execute-api:",
+                    {
+                      "Ref": "AWS::Region"
+                    },
+                    ":",
+                    {
+                      "Ref": "AWS::AccountId"
+                    },
+                    ":",
+                    {
+                      "$ref": "$[\"service\"][\"provider\"][\"apiGateway\"][\"restApiId\"]"
+                    },
+                    "/*/*"
+                  ]
+                ]
+              }
+            }
+          },
+          "DeleteUserLambdaPermissionApiGateway": {
+            "Type": "AWS::Lambda::Permission",
+            "Properties": {
+              "FunctionName": {
+                "Fn::GetAtt": [
+                  "DeleteUserLambdaFunction",
+                  "Arn"
+                ]
+              },
+              "Action": "lambda:InvokeFunction",
+              "Principal": "apigateway.amazonaws.com",
+              "SourceArn": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:",
+                    {
+                      "Ref": "AWS::Partition"
+                    },
+                    ":execute-api:",
+                    {
+                      "Ref": "AWS::Region"
+                    },
+                    ":",
+                    {
+                      "Ref": "AWS::AccountId"
+                    },
+                    ":",
+                    {
+                      "$ref": "$[\"service\"][\"provider\"][\"apiGateway\"][\"restApiId\"]"
+                    },
+                    "/*/*"
+                  ]
+                ]
+              }
+            }
+          },
+          "UsersTable": {
+            "Type": "AWS::DynamoDB::Table",
+            "Properties": {
+              "TableName": "taller-users-develop-users",
+              "BillingMode": "PAY_PER_REQUEST",
+              "AttributeDefinitions": [
+                {
+                  "AttributeName": "userId",
+                  "AttributeType": "S"
+                },
+                {
+                  "AttributeName": "email",
+                  "AttributeType": "S"
+                }
+              ],
+              "KeySchema": [
+                {
+                  "AttributeName": "userId",
+                  "KeyType": "HASH"
+                }
+              ],
+              "GlobalSecondaryIndexes": [
+                {
+                  "IndexName": "EmailIndex",
+                  "KeySchema": [
+                    {
+                      "AttributeName": "email",
+                      "KeyType": "HASH"
+                    }
+                  ],
+                  "Projection": {
+                    "ProjectionType": "ALL"
+                  }
+                }
+              ]
+            }
+          },
+          "RefreshTokensTable": {
+            "Type": "AWS::DynamoDB::Table",
+            "Properties": {
+              "TableName": "taller-users-develop-refresh-tokens",
+              "BillingMode": "PAY_PER_REQUEST",
+              "AttributeDefinitions": [
+                {
+                  "AttributeName": "token",
+                  "AttributeType": "S"
+                }
+              ],
+              "KeySchema": [
+                {
+                  "AttributeName": "token",
+                  "KeyType": "HASH"
+                }
+              ],
+              "TimeToLiveSpecification": {
+                "AttributeName": "expiresAt",
+                "Enabled": true
+              }
+            }
           }
         },
         "Outputs": {
           "ServerlessDeploymentBucketName": {
-            "Value": "serverless-framework-deployments-us-east-1-0a6f9c92-a584",
+            "Value": "serverless-framework-deployments-us-east-1-b9c683df-874c",
             "Export": {
-              "Name": "sls-users-svc-local-ServerlessDeploymentBucketName"
+              "Name": "sls-taller-users-develop-ServerlessDeploymentBucketName"
+            }
+          },
+          "RegisterLambdaFunctionQualifiedArn": {
+            "Description": "Current Lambda function version",
+            "Value": {
+              "Ref": "RegisterLambdaVersion2mhwmThzFONDoOhP0fjSlwAxtfvdOFBizPearUefI"
+            },
+            "Export": {
+              "Name": "sls-taller-users-develop-RegisterLambdaFunctionQualifiedArn"
+            }
+          },
+          "LoginLambdaFunctionQualifiedArn": {
+            "Description": "Current Lambda function version",
+            "Value": {
+              "Ref": "LoginLambdaVersionVA9Ba57G5Fk7dDDWF2bSZVrP3GKjPt1bFpZUfRVUlc"
+            },
+            "Export": {
+              "Name": "sls-taller-users-develop-LoginLambdaFunctionQualifiedArn"
+            }
+          },
+          "RefreshTokenLambdaFunctionQualifiedArn": {
+            "Description": "Current Lambda function version",
+            "Value": {
+              "Ref": "RefreshTokenLambdaVersionsNAXIZfxPg9bkaZNHCH6pcwtu1SLhByBXDHV6zW7s"
+            },
+            "Export": {
+              "Name": "sls-taller-users-develop-RefreshTokenLambdaFunctionQualifiedArn"
             }
           },
           "GetUserLambdaFunctionQualifiedArn": {
             "Description": "Current Lambda function version",
             "Value": {
-              "Ref": "GetUserLambdaVersionWAr9ZLkBsGSTu6ObtSRR9ZXbiSbFKiPnnNKPIVM9U"
+              "Ref": "GetUserLambdaVersionbvyDDrygyaxEOALqLSM0Ojxg0AEpO2oVFFFZoi6AM"
             },
             "Export": {
-              "Name": "sls-users-svc-local-GetUserLambdaFunctionQualifiedArn"
+              "Name": "sls-taller-users-develop-GetUserLambdaFunctionQualifiedArn"
+            }
+          },
+          "UpdateUserLambdaFunctionQualifiedArn": {
+            "Description": "Current Lambda function version",
+            "Value": {
+              "Ref": "UpdateUserLambdaVersionsw6R8givy29fnjtuczKtV7kjEKxp4gbJ9TfRISoc"
+            },
+            "Export": {
+              "Name": "sls-taller-users-develop-UpdateUserLambdaFunctionQualifiedArn"
+            }
+          },
+          "DeleteUserLambdaFunctionQualifiedArn": {
+            "Description": "Current Lambda function version",
+            "Value": {
+              "Ref": "DeleteUserLambdaVersionKNMw7WGP3s6dItIAWTUsXq2dfPavlOZoHuCPieto0"
+            },
+            "Export": {
+              "Name": "sls-taller-users-develop-DeleteUserLambdaFunctionQualifiedArn"
             }
           },
           "ServiceEndpoint": {
@@ -286,12 +1376,12 @@
                   {
                     "Ref": "AWS::URLSuffix"
                   },
-                  "/local"
+                  "/develop"
                 ]
               ]
             },
             "Export": {
-              "Name": "sls-users-svc-local-ServiceEndpoint"
+              "Name": "sls-taller-users-develop-ServiceEndpoint"
             }
           }
         }
@@ -314,18 +1404,33 @@
     ],
     "pluginsData": {},
     "functions": {
-      "getUser": {
-        "handler": "src/handler.handler",
+      "register": {
+        "handler": "src/handlers/register.register",
         "events": [
           {
             "http": {
-              "method": "get",
-              "path": "users",
+              "method": "post",
+              "path": "users/register",
+              "cors": {
+                "origin": "*",
+                "methods": [
+                  "OPTIONS",
+                  "POST"
+                ],
+                "headers": [
+                  "Content-Type",
+                  "Authorization",
+                  "X-Api-Key",
+                  "X-Amz-Date",
+                  "X-Amz-Security-Token"
+                ],
+                "allowCredentials": false
+              },
               "integration": "AWS_PROXY"
             }
           }
         ],
-        "name": "users-svc-local-getUser",
+        "name": "taller-users-develop-register",
         "environment": {
           "NODE_OPTIONS": "--enable-source-maps"
         },
@@ -334,13 +1439,293 @@
         "timeout": 6,
         "runtime": "nodejs22.x",
         "vpc": {},
-        "versionLogicalId": "GetUserLambdaVersionWAr9ZLkBsGSTu6ObtSRR9ZXbiSbFKiPnnNKPIVM9U"
+        "versionLogicalId": "RegisterLambdaVersion2mhwmThzFONDoOhP0fjSlwAxtfvdOFBizPearUefI"
+      },
+      "login": {
+        "handler": "src/handlers/login.login",
+        "events": [
+          {
+            "http": {
+              "method": "post",
+              "path": "users/login",
+              "cors": {
+                "origin": "*",
+                "methods": [
+                  "OPTIONS",
+                  "POST"
+                ],
+                "headers": [
+                  "Content-Type",
+                  "Authorization",
+                  "X-Api-Key",
+                  "X-Amz-Date",
+                  "X-Amz-Security-Token"
+                ],
+                "allowCredentials": false
+              },
+              "integration": "AWS_PROXY"
+            }
+          }
+        ],
+        "name": "taller-users-develop-login",
+        "environment": {
+          "NODE_OPTIONS": "--enable-source-maps"
+        },
+        "package": {},
+        "memory": 1024,
+        "timeout": 6,
+        "runtime": "nodejs22.x",
+        "vpc": {},
+        "versionLogicalId": "LoginLambdaVersionVA9Ba57G5Fk7dDDWF2bSZVrP3GKjPt1bFpZUfRVUlc"
+      },
+      "refreshToken": {
+        "handler": "src/handlers/refreshToken.refreshToken",
+        "events": [
+          {
+            "http": {
+              "method": "post",
+              "path": "users/refresh",
+              "cors": {
+                "origin": "*",
+                "methods": [
+                  "OPTIONS",
+                  "POST"
+                ],
+                "headers": [
+                  "Content-Type",
+                  "Authorization",
+                  "X-Api-Key",
+                  "X-Amz-Date",
+                  "X-Amz-Security-Token"
+                ],
+                "allowCredentials": false
+              },
+              "integration": "AWS_PROXY"
+            }
+          }
+        ],
+        "name": "taller-users-develop-refreshToken",
+        "environment": {
+          "NODE_OPTIONS": "--enable-source-maps"
+        },
+        "package": {},
+        "memory": 1024,
+        "timeout": 6,
+        "runtime": "nodejs22.x",
+        "vpc": {},
+        "versionLogicalId": "RefreshTokenLambdaVersionsNAXIZfxPg9bkaZNHCH6pcwtu1SLhByBXDHV6zW7s"
+      },
+      "getUser": {
+        "handler": "src/handlers/getUser.getUser",
+        "events": [
+          {
+            "http": {
+              "method": "get",
+              "path": "users/{id}",
+              "cors": {
+                "origin": "*",
+                "methods": [
+                  "OPTIONS",
+                  "GET"
+                ],
+                "headers": [
+                  "Content-Type",
+                  "Authorization",
+                  "X-Api-Key",
+                  "X-Amz-Date",
+                  "X-Amz-Security-Token"
+                ],
+                "allowCredentials": false
+              },
+              "authorizer": {
+                "type": "CUSTOM",
+                "managedExternally": false,
+                "authorizerId": {
+                  "Fn::ImportValue": "MainAuthorizerId"
+                },
+                "resultTtlInSeconds": 300,
+                "identitySource": "method.request.header.Authorization",
+                "claims": []
+              },
+              "integration": "AWS_PROXY"
+            }
+          }
+        ],
+        "name": "taller-users-develop-getUser",
+        "environment": {
+          "NODE_OPTIONS": "--enable-source-maps"
+        },
+        "package": {},
+        "memory": 1024,
+        "timeout": 6,
+        "runtime": "nodejs22.x",
+        "vpc": {},
+        "versionLogicalId": "GetUserLambdaVersionbvyDDrygyaxEOALqLSM0Ojxg0AEpO2oVFFFZoi6AM"
+      },
+      "updateUser": {
+        "handler": "src/handlers/updateUser.updateUser",
+        "events": [
+          {
+            "http": {
+              "method": "put",
+              "path": "users/{id}",
+              "cors": {
+                "origin": "*",
+                "methods": [
+                  "OPTIONS",
+                  "PUT"
+                ],
+                "headers": [
+                  "Content-Type",
+                  "Authorization",
+                  "X-Api-Key",
+                  "X-Amz-Date",
+                  "X-Amz-Security-Token"
+                ],
+                "allowCredentials": false
+              },
+              "authorizer": {
+                "type": "CUSTOM",
+                "managedExternally": false,
+                "authorizerId": {
+                  "Fn::ImportValue": "MainAuthorizerId"
+                },
+                "resultTtlInSeconds": 300,
+                "identitySource": "method.request.header.Authorization",
+                "claims": []
+              },
+              "integration": "AWS_PROXY"
+            }
+          }
+        ],
+        "name": "taller-users-develop-updateUser",
+        "environment": {
+          "NODE_OPTIONS": "--enable-source-maps"
+        },
+        "package": {},
+        "memory": 1024,
+        "timeout": 6,
+        "runtime": "nodejs22.x",
+        "vpc": {},
+        "versionLogicalId": "UpdateUserLambdaVersionsw6R8givy29fnjtuczKtV7kjEKxp4gbJ9TfRISoc"
+      },
+      "deleteUser": {
+        "handler": "src/handlers/deleteUser.deleteUser",
+        "events": [
+          {
+            "http": {
+              "method": "delete",
+              "path": "users/{id}",
+              "cors": {
+                "origin": "*",
+                "methods": [
+                  "OPTIONS",
+                  "DELETE"
+                ],
+                "headers": [
+                  "Content-Type",
+                  "Authorization",
+                  "X-Api-Key",
+                  "X-Amz-Date",
+                  "X-Amz-Security-Token"
+                ],
+                "allowCredentials": false
+              },
+              "authorizer": {
+                "type": "CUSTOM",
+                "managedExternally": false,
+                "authorizerId": {
+                  "Fn::ImportValue": "MainAuthorizerId"
+                },
+                "resultTtlInSeconds": 300,
+                "identitySource": "method.request.header.Authorization",
+                "claims": []
+              },
+              "integration": "AWS_PROXY"
+            }
+          }
+        ],
+        "name": "taller-users-develop-deleteUser",
+        "environment": {
+          "NODE_OPTIONS": "--enable-source-maps"
+        },
+        "package": {},
+        "memory": 1024,
+        "timeout": 6,
+        "runtime": "nodejs22.x",
+        "vpc": {},
+        "versionLogicalId": "DeleteUserLambdaVersionKNMw7WGP3s6dItIAWTUsXq2dfPavlOZoHuCPieto0"
       }
+    },
+    "resources": {
+      "Resources": {
+        "UsersTable": {
+          "Type": "AWS::DynamoDB::Table",
+          "Properties": {
+            "TableName": "taller-users-develop-users",
+            "BillingMode": "PAY_PER_REQUEST",
+            "AttributeDefinitions": [
+              {
+                "AttributeName": "userId",
+                "AttributeType": "S"
+              },
+              {
+                "AttributeName": "email",
+                "AttributeType": "S"
+              }
+            ],
+            "KeySchema": [
+              {
+                "AttributeName": "userId",
+                "KeyType": "HASH"
+              }
+            ],
+            "GlobalSecondaryIndexes": [
+              {
+                "IndexName": "EmailIndex",
+                "KeySchema": [
+                  {
+                    "AttributeName": "email",
+                    "KeyType": "HASH"
+                  }
+                ],
+                "Projection": {
+                  "ProjectionType": "ALL"
+                }
+              }
+            ]
+          }
+        },
+        "RefreshTokensTable": {
+          "Type": "AWS::DynamoDB::Table",
+          "Properties": {
+            "TableName": "taller-users-develop-refresh-tokens",
+            "BillingMode": "PAY_PER_REQUEST",
+            "AttributeDefinitions": [
+              {
+                "AttributeName": "token",
+                "AttributeType": "S"
+              }
+            ],
+            "KeySchema": [
+              {
+                "AttributeName": "token",
+                "KeyType": "HASH"
+              }
+            ],
+            "TimeToLiveSpecification": {
+              "AttributeName": "expiresAt",
+              "Enabled": true
+            }
+          }
+        }
+      },
+      "Outputs": {}
     },
     "configValidationMode": "warn",
     "serviceFilename": "serverless",
     "initialServerlessConfig": {
-      "service": "users-svc",
+      "service": "taller-users",
       "frameworkVersion": "4",
       "provider": {
         "$ref": "$[\"service\"][\"provider\"]"
@@ -360,6 +1745,9 @@
       },
       "functions": {
         "$ref": "$[\"service\"][\"functions\"]"
+      },
+      "resources": {
+        "$ref": "$[\"service\"][\"resources\"]"
       }
     },
     "appId": null,
@@ -370,7 +1758,7 @@
     "layers": {}
   },
   "package": {
-    "artifactDirectoryName": "serverless/users-svc/local/1759649392800-2025-10-05T07:29:52.800Z",
-    "artifact": "users-svc.zip"
+    "artifactDirectoryName": "serverless/taller-users/develop/1776098396371-2026-04-13T16:39:56.371Z",
+    "artifact": "taller-users.zip"
   }
 }
